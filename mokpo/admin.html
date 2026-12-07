@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>관리자 · 휴일근로 현황</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚓</text></svg>">
+<style>
+:root {
+  --bg: #edf3f2;
+  --surface: #fff;
+  --navy: #14394c;
+  --teal: #0f6d62;
+  --teal-deep: #0b5a51;
+  --teal-soft: #e0f2ef;
+  --ink: #13242a;
+  --ink-soft: #5e7479;
+  --line: #d5e1de;
+  --amber: #a76a24;
+  --amber-soft: #faedda;
+  --danger: #b34e57;
+  --danger-soft: #f8e7e8;
+  --radius: 18px;
+  --shadow: 0 6px 28px rgba(20,57,76,.09);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Pretendard","Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;
+  font-size: 15px;
+  min-height: 100vh;
+}
+button, input, select, textarea { font: inherit; cursor: pointer; }
+
+/* ─── PIN 화면 ─── */
+#pinScreen {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; padding: 24px;
+}
+.pin-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 44px 32px 36px;
+  width: 100%; max-width: 360px;
+  text-align: center;
+}
+.pin-icon  { font-size: 38px; margin-bottom: 12px; }
+.pin-title { font-size: 20px; font-weight: 800; color: var(--navy); margin-bottom: 4px; }
+.pin-sub   { font-size: 13px; color: var(--ink-soft); margin-bottom: 28px; }
+.pin-input {
+  width: 100%; border: 2px solid var(--line); border-radius: 13px;
+  padding: 14px; font-size: 22px; text-align: center; letter-spacing: .3em;
+  color: var(--ink); background: #f8faf9; margin-bottom: 12px;
+}
+.pin-input:focus { outline: none; border-color: var(--teal); }
+.pin-btn {
+  width: 100%; background: linear-gradient(135deg, var(--teal), #178479);
+  color: #fff; border: none; border-radius: 13px; padding: 14px;
+  font-size: 16px; font-weight: 800;
+}
+.pin-err { margin-top: 12px; padding: 11px; border-radius: 11px; font-size: 13px; background: var(--danger-soft); color: var(--danger); display: none; }
+.pin-err.show { display: block; }
+
+/* ─── 관리자 앱 ─── */
+#adminApp { display: none; }
+
+.top-bar {
+  background: linear-gradient(145deg, #113042 0%, #19506a 60%, #0f6d62 100%);
+  padding: 18px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+}
+.top-title { color: #fff; font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.top-right { display: flex; align-items: center; gap: 10px; }
+.top-sync  { color: rgba(255,255,255,.75); font-size: 12px; }
+.top-btn {
+  background: rgba(255,255,255,.14);
+  border: 1px solid rgba(255,255,255,.22);
+  color: #fff; border-radius: 999px;
+  padding: 8px 14px; font-size: 12px; font-weight: 700;
+}
+.top-btn:hover { background: rgba(255,255,255,.22); }
+
+/* ─── 탭 ─── */
+.tabs {
+  display: flex; gap: 0;
+  background: var(--surface);
+  border-bottom: 2px solid var(--line);
+  padding: 0 20px;
+  overflow-x: auto;
+  position: sticky; top: 0; z-index: 10;
+}
+.tab {
+  padding: 14px 18px; font-size: 14px; font-weight: 700;
+  color: var(--ink-soft); border: none; background: transparent;
+  border-bottom: 2px solid transparent; margin-bottom: -2px;
+  white-space: nowrap; transition: color .12s, border-color .12s;
+}
+.tab.active { color: var(--teal); border-bottom-color: var(--teal); }
+
+.tab-content { display: none; padding: 20px; max-width: 1400px; margin: 0 auto; }
+.tab-content.active { display: block; }
+
+/* ─── 요약 박스 ─── */
+.summary-strip {
+  display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr));
+  gap: 12px; margin-bottom: 20px;
+}
+.scard {
+  background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 18px 16px;
+}
+.scard-lbl { font-size: 11px; color: var(--ink-soft); margin-bottom: 5px; }
+.scard-val { font-size: 26px; font-weight: 900; letter-spacing: -.04em; color: var(--navy); }
+.scard-val.teal   { color: var(--teal); }
+.scard-val.danger { color: var(--danger); }
+
+/* ─── 패널 ─── */
+.panel {
+  background: var(--surface); border-radius: var(--radius);
+  box-shadow: var(--shadow); overflow: hidden; margin-bottom: 20px;
+}
+.panel-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 20px; border-bottom: 1px solid var(--line);
+  flex-wrap: wrap; gap: 10px;
+}
+.panel-title { font-size: 16px; font-weight: 800; color: var(--navy); }
+.panel-note  { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+.panel-body  { padding: 20px; }
+
+/* ─── 테이블 ─── */
+.twrap {
+  overflow: auto;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  max-height: 70vh;
+}
+table { width: 100%; border-collapse: collapse; background: var(--surface); }
+th, td {
+  padding: 5px 7px; border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line); text-align: center;
+  font-size: 12px; white-space: nowrap;
+}
+th:last-child, td:last-child { border-right: none; }
+thead th {
+  position: sticky; top: 0;
+  background: #f0f5f4; color: var(--navy); font-weight: 700; z-index: 2;
+}
+td.name-col, th.name-col {
+  text-align: left; position: sticky; left: 0; z-index: 3;
+  background: inherit; min-width: 80px;
+}
+thead th.name-col { background: #f0f5f4; z-index: 4; }
+td.name-col { background: #fff; }
+tr:nth-child(even) td.name-col { background: #f9fbfa; }
+tr:nth-child(even) td { background: #f9fbfa; }
+td.strong { font-weight: 800; color: var(--navy); }
+td.pos    { color: var(--teal); font-weight: 800; }
+td.neg    { color: var(--danger); font-weight: 800; }
+td.muted  { color: var(--ink-soft); }
+td.total-col { background: #f0f5f4 !important; font-weight: 800; }
+th.total-col { background: #e4eeec; }
+
+/* ─── 휴일 관리 폼 ─── */
+.hol-form { display: grid; grid-template-columns: 160px 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 16px; }
+.fg { display: grid; gap: 5px; }
+.fl { font-size: 11px; font-weight: 700; color: var(--ink-soft); letter-spacing: .03em; }
+.fi {
+  border: 1.5px solid var(--line); border-radius: 11px;
+  padding: 10px 12px; background: #f8faf9; color: var(--ink); width: 100%;
+}
+.fi:focus { outline: none; border-color: var(--teal); }
+.add-btn {
+  background: linear-gradient(135deg, var(--teal), #178479);
+  color: #fff; border: none; border-radius: 11px;
+  padding: 10px 18px; font-size: 14px; font-weight: 800;
+}
+
+/* ─── 내역 리스트 ─── */
+.hlist { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.hrow {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px; border-bottom: 1px solid var(--line); gap: 12px;
+}
+.hrow:last-child { border-bottom: none; }
+.hrow-main { font-weight: 700; }
+.hrow-sub  { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+.hrow-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.pill {
+  padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: #f0f4f3; color: var(--ink-soft); border: none;
+}
+.pill.active { background: var(--teal-soft); color: var(--teal-deep); }
+.pill.toggle { cursor: pointer; }
+
+/* ─── 알림 ─── */
+.notice { padding: 12px 14px; border-radius: 12px; font-size: 13px; margin-bottom: 14px; }
+.notice.info { background: var(--teal-soft); color: var(--teal-deep); }
+.notice.warn { background: var(--amber-soft); color: #7b521b; }
+.empty-msg { padding: 28px; text-align: center; color: var(--ink-soft); font-size: 13px; }
+
+/* ─── 인원관리 ─── */
+.emp-list { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(10, auto); grid-auto-flow: column; gap: 8px; }
+@media (max-width: 900px) { .emp-list { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(15, auto); } }
+@media (max-width: 500px) { .emp-list { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; } }
+.emp-item {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface); border: 1.5px solid var(--line);
+  border-radius: 13px; padding: 10px 12px;
+  cursor: grab; transition: box-shadow .12s, border-color .12s;
+  user-select: none;
+}
+.emp-item.dragging { opacity: .45; border-color: var(--teal); }
+.emp-item.drag-over { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-soft); }
+.emp-drag-handle { color: var(--ink-soft); font-size: 16px; flex-shrink: 0; }
+.emp-order { width: 24px; text-align: center; font-size: 12px; color: var(--ink-soft); flex-shrink: 0; }
+.emp-info { flex: 1; }
+.emp-name { font-weight: 700; font-size: 14px; }
+.emp-code { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+.emp-del-btn {
+  padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: var(--danger-soft); color: var(--danger); border: none;
+  flex-shrink: 0; opacity: 0; transition: opacity .12s;
+}
+.emp-item:hover .emp-del-btn { opacity: 1; }
+.emp-save-row { display: flex; gap: 10px; margin-top: 14px; }
+.emp-save-btn {
+  background: linear-gradient(135deg, var(--teal), #178479);
+  color: #fff; border: none; border-radius: 11px;
+  padding: 10px 22px; font-size: 14px; font-weight: 800;
+}
+.emp-inactive-toggle {
+  padding: 10px 16px; border-radius: 11px; font-size: 13px; font-weight: 700;
+  background: #f0f4f3; color: var(--ink-soft); border: 1.5px solid var(--line);
+}
+.emp-inactive-section { margin-top: 20px; }
+.emp-inactive-title { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-bottom: 10px; letter-spacing: .03em; }
+.emp-inactive-item {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #f8faf9; border: 1px solid var(--line); border-radius: 11px;
+  padding: 10px 14px; margin-bottom: 8px;
+}
+.emp-restore-btn {
+  padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: var(--teal-soft); color: var(--teal-deep); border: none;
+}
+
+@media (max-width: 720px) {
+  .summary-strip { grid-template-columns: 1fr 1fr; }
+  .hol-form { grid-template-columns: 1fr 1fr; }
+  .hol-form .add-btn { grid-column: 1 / -1; }
+  .tab { padding: 12px 14px; font-size: 13px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ─── 비밀번호 변경 ─── -->
+<div id="pinModal" style="display:none;position:fixed;inset:0;background:rgba(20,57,76,.45);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <form class="pin-card" style="max-width:360px;width:100%;text-align:left;" onsubmit="changePin();return false;">
+    <h2 class="pin-title" style="margin-bottom:16px;">관리자 비밀번호 변경</h2>
+    <input type="text" name="username" autocomplete="username" style="display:none;" aria-hidden="true">
+    <label style="font-size:13px;font-weight:600;">현재 비밀번호</label>
+    <input id="pinOld" class="pin-input" type="password" autocomplete="current-password" maxlength="20" style="margin:6px 0 12px;">
+    <label style="font-size:13px;font-weight:600;">새 비밀번호 (4~20자)</label>
+    <input id="pinNew" class="pin-input" type="password" autocomplete="new-password" maxlength="20" style="margin:6px 0 12px;">
+    <label style="font-size:13px;font-weight:600;">새 비밀번호 확인</label>
+    <input id="pinNew2" class="pin-input" type="password" autocomplete="new-password" maxlength="20" style="margin:6px 0 12px;">
+    <div id="pinMsg" style="font-size:13px;min-height:18px;margin-bottom:10px;"></div>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="pin-btn" style="background:#e6eceb;color:var(--navy);" onclick="closePinModal()">취소</button>
+      <button type="submit" class="pin-btn">변경</button>
+    </div>
+  </form>
+</div>
+
+<!-- ─── PIN 입력 ─── -->
+<div id="pinScreen">
+  <div class="pin-card">
+    <div class="pin-icon">🔑</div>
+    <h1 class="pin-title">관리자 페이지</h1>
+    <p class="pin-sub">목포운항관리센터 휴일근로 현황</p>
+    <form onsubmit="checkPin();return false;">
+      <input type="text" name="username" autocomplete="username" style="display:none;" aria-hidden="true">
+      <input id="pinInput" class="pin-input" type="password" placeholder="••••" maxlength="10" autocomplete="new-password">
+      <button type="submit" class="pin-btn">접속</button>
+    </form>
+    <div id="pinErr" class="pin-err">비밀번호가 틀렸습니다.</div>
+  </div>
+</div>
+
+<!-- ─── 관리자 앱 ─── -->
+<div id="adminApp">
+  <div class="top-bar">
+    <span class="top-title">⚓ 목포운항관리센터 · 휴일근로 관리자</span>
+    <div class="top-right">
+      <span class="top-sync" id="syncLabel">-</span>
+      <button class="top-btn" onclick="exportXlsx()">📥 엑셀 내보내기</button>
+      <button class="top-btn" onclick="refresh()">새로고침</button>
+      <button class="top-btn" onclick="openPinModal()">비밀번호 변경</button>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:10px;margin:0 0 12px;">
+    <button class="obtn" style="padding:6px 12px;border:1px solid #d5e1de;border-radius:8px;background:#fff;cursor:pointer;" onclick="moveYear(-1)">◀</button>
+    <span id="yearLabel" style="font-weight:800;font-size:18px;min-width:80px;text-align:center;"></span>
+    <button class="obtn" style="padding:6px 12px;border:1px solid #d5e1de;border-radius:8px;background:#fff;cursor:pointer;" onclick="moveYear(1)">▶</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('overview')">📊 종합현황</button>
+    <button class="tab" onclick="switchTab('monthly')">📅 월별사용</button>
+    <button class="tab" onclick="switchTab('holidays')">🗓 휴일관리</button>
+    <button class="tab" onclick="switchTab('personnel')">👤 인원관리</button>
+  </div>
+
+  <!-- ─── 탭: 종합현황 ─── -->
+  <div class="tab-content active" id="tab-overview">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">휴일별 대체휴가 발생 현황</div>
+          <div class="panel-note">행=직원 · 열=휴일 · 값=발생 대체휴가(h) · 엑셀 종합 시트 형식</div>
+        </div>
+      </div>
+      <div class="twrap" id="overviewTableWrap"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">직원별 잔여 대체휴가</div>
+          <div class="panel-note">총 발생 · 총 사용 · 잔여를 한눈에</div>
+        </div>
+      </div>
+      <div class="twrap" id="balanceTableWrap"></div>
+    </div>
+  </div>
+
+  <!-- ─── 탭: 월별사용 ─── -->
+  <div class="tab-content" id="tab-monthly">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">직원별 월별 대체휴가 사용 현황</div>
+          <div class="panel-note">행=직원 · 열=월 · 값=해당 월 사용시간(h) · 엑셀 월별사용 시트 형식</div>
+        </div>
+      </div>
+      <div class="twrap" id="monthlyTableWrap"></div>
+    </div>
+  </div>
+
+  <!-- ─── 탭: 인원관리 ─── -->
+  <div class="tab-content" id="tab-personnel">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">인원 순서 · 삭제 관리</div>
+          <div class="panel-note">드래그로 순서 변경 · 저장 버튼으로 확정 · 삭제 시 해당 인원 기록이 숨김 처리됩니다</div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="emp-list" id="empList"></div>
+        <div class="emp-save-row">
+          <button class="emp-save-btn" onclick="saveEmpOrder()">순서 저장</button>
+          <button class="emp-inactive-toggle" onclick="toggleInactiveSection()">숨김 인원 보기</button>
+        </div>
+        <div class="emp-inactive-section" id="inactiveSection" style="display:none;">
+          <div class="emp-inactive-title">숨김 처리된 인원 (복원 가능)</div>
+          <div id="inactiveList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── 탭: 휴일관리 ─── -->
+  <div class="tab-content" id="tab-holidays">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">휴일 등록</div>
+      </div>
+      <div class="panel-body">
+        <form id="holForm" class="hol-form">
+          <div class="fg">
+            <label class="fl">날짜</label>
+            <input id="hDate" class="fi" type="date" required>
+          </div>
+          <div class="fg">
+            <label class="fl">휴일명</label>
+            <input id="hName" class="fi" type="text" placeholder="예: 광복절" required>
+          </div>
+          <div class="fg">
+            <label class="fl">메모 (선택)</label>
+            <input id="hNote" class="fi" type="text" placeholder="예: 당직 배치 대상">
+          </div>
+          <button type="submit" class="add-btn">등록</button>
+        </form>
+        <div id="holList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../comp_leave_portal.config.js"></script>
+<script>window.__ORG_PRESET__='목포센터';</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../comp_leave_centers.js"></script>
+<script>
+const cfg  = window.COMP_LEAVE_PORTAL_CONFIG || {};
+const PIN  = window.__ADMIN_PIN_PRESET__ || String(cfg.adminPin || "0000");
+if (window.__ORG_PRESET__) {
+  document.querySelector(".top-title").textContent = "⚓ " + window.__ORG_PRESET__ + " · 휴일근로 관리자";
+}
+let client = null;
+let isDemo = false;
+
+const DEMO_ADMIN = {
+  employees: [
+    { id:"e1", name:"김민준", employee_code:"A0", status:"active" },
+    { id:"e2", name:"이서연", employee_code:"A1", status:"active" },
+    { id:"e3", name:"박지호", employee_code:"A2", status:"active" },
+    { id:"e4", name:"최수아", employee_code:"A3", status:"active" },
+    { id:"e5", name:"정우진", employee_code:"A4", status:"active" },
+  ],
+  holidays: [
+    { id:"h1", holiday_date:"2026-01-01", holiday_name:"신정", note:null, is_active:true },
+    { id:"h2", holiday_date:"2026-03-01", holiday_name:"삼일절", note:null, is_active:true },
+    { id:"h3", holiday_date:"2026-05-05", holiday_name:"어린이날", note:null, is_active:true },
+    { id:"h4", holiday_date:"2026-06-06", holiday_name:"현충일", note:null, is_active:true },
+    { id:"h5", holiday_date:"2026-08-15", holiday_name:"광복절", note:null, is_active:true },
+  ],
+  earned: [
+    { id:"r1",  employee_id:"e1", holiday_date:"2026-01-01", holiday_name:"신정",     earned_hours:4.375, office:"센터", shift_type:"조출A" },
+    { id:"r2",  employee_id:"e2", holiday_date:"2026-01-01", holiday_name:"신정",     earned_hours:4.5,   office:"진도", shift_type:"근무A" },
+    { id:"r3",  employee_id:"e3", holiday_date:"2026-01-01", holiday_name:"신정",     earned_hours:4.0,   office:"남강", shift_type:"근무B" },
+    { id:"r4",  employee_id:"e1", holiday_date:"2026-03-01", holiday_name:"삼일절",   earned_hours:4.5,   office:"센터", shift_type:"정상" },
+    { id:"r5",  employee_id:"e2", holiday_date:"2026-03-01", holiday_name:"삼일절",   earned_hours:4.5,   office:"진도", shift_type:"근무B" },
+    { id:"r6",  employee_id:"e4", holiday_date:"2026-03-01", holiday_name:"삼일절",   earned_hours:4.0,   office:"흑산", shift_type:"근무A" },
+    { id:"r7",  employee_id:"e5", holiday_date:"2026-03-01", holiday_name:"삼일절",   earned_hours:4.375, office:"도초", shift_type:"근무B" },
+    { id:"r8",  employee_id:"e1", holiday_date:"2026-05-05", holiday_name:"어린이날", earned_hours:4.375, office:"센터", shift_type:"조출B" },
+    { id:"r9",  employee_id:"e3", holiday_date:"2026-05-05", holiday_name:"어린이날", earned_hours:4.5,   office:"남강", shift_type:"근무A" },
+    { id:"r10", employee_id:"e4", holiday_date:"2026-05-05", holiday_name:"어린이날", earned_hours:4.0,   office:"흑산", shift_type:"근무B" },
+    { id:"r11", employee_id:"e2", holiday_date:"2026-06-06", holiday_name:"현충일",   earned_hours:4.5,   office:"진도", shift_type:"근무A" },
+    { id:"r12", employee_id:"e5", holiday_date:"2026-06-06", holiday_name:"현충일",   earned_hours:4.5,   office:"도초", shift_type:"근무A" },
+  ],
+  usage: [
+    { id:"u1", employee_id:"e1", used_date:"2026-02-10", used_hours:4.375 },
+    { id:"u2", employee_id:"e2", used_date:"2026-02-14", used_hours:4.5 },
+    { id:"u3", employee_id:"e1", used_date:"2026-04-22", used_hours:4.5 },
+    { id:"u4", employee_id:"e3", used_date:"2026-05-20", used_hours:4.0 },
+    { id:"u5", employee_id:"e4", used_date:"2026-06-15", used_hours:4.0 },
+  ]
+};
+
+const st = {
+  employees: [], holidays: [], earned: [], usage: []
+};
+
+// ─── PIN ───
+document.getElementById("pinInput").addEventListener("keydown", e => { if(e.key==="Enter") checkPin(); });
+const PIN_ORG = window.__ORG_PRESET__ || "목포센터";
+function getClient() {
+  if (!client && cfg.supabaseUrl && cfg.supabaseAnonKey) client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+  });
+  return client;
+}
+async function verifyPin(v) {
+  const c = getClient();
+  if (!c) return v === PIN;
+  const { data, error } = await c.rpc("verify_admin_pin", { p_org: PIN_ORG, p_pin: v });
+  if (error) { alert("비밀번호 확인 중 오류가 발생했습니다: " + error.message); return false; }
+  return data === true;
+}
+function openPinModal() {
+  ["pinOld","pinNew","pinNew2"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("pinMsg").textContent = "";
+  document.getElementById("pinModal").style.display = "flex";
+  document.getElementById("pinOld").focus();
+}
+function closePinModal() { document.getElementById("pinModal").style.display = "none"; }
+async function changePin() {
+  const msg = document.getElementById("pinMsg");
+  const o = document.getElementById("pinOld").value, n = document.getElementById("pinNew").value, n2 = document.getElementById("pinNew2").value;
+  const fail = t => { msg.style.color = "var(--danger)"; msg.textContent = t; };
+  if (n.length < 4 || n.length > 20) return fail("새 비밀번호는 4~20자로 입력하세요.");
+  if (n !== n2) return fail("새 비밀번호가 서로 다릅니다.");
+  const c = getClient();
+  if (!c) return fail("데모 모드에서는 변경할 수 없습니다.");
+  const { data, error } = await c.rpc("change_admin_pin", { p_org: PIN_ORG, p_old: o, p_new: n });
+  if (error) return fail("오류: " + error.message);
+  if (data !== true) return fail("현재 비밀번호가 틀렸습니다.");
+  msg.style.color = "var(--teal)"; msg.textContent = "변경되었습니다.";
+  setTimeout(closePinModal, 1000);
+}
+async function checkPin() {
+  const v = document.getElementById("pinInput").value;
+  if (await verifyPin(v)) {
+    document.getElementById("pinScreen").style.display = "none";
+    document.getElementById("adminApp").style.display  = "block";
+    initClient();
+  } else {
+    const err = document.getElementById("pinErr");
+    err.classList.add("show");
+    setTimeout(() => err.classList.remove("show"), 2000);
+  }
+}
+
+function lock() {
+  document.getElementById("adminApp").style.display  = "none";
+  document.getElementById("pinScreen").style.display = "";
+  document.getElementById("pinInput").value = "";
+}
+
+// ─── 초기화 ───
+async function initClient() {
+  document.getElementById("hDate").value = new Date().toISOString().slice(0,10);
+  if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+    isDemo = true;
+    st.employees = DEMO_ADMIN.employees;
+    st.holidays  = DEMO_ADMIN.holidays.map(h => ({...h}));
+    st.earned    = DEMO_ADMIN.earned;
+    st.usage     = DEMO_ADMIN.usage;
+    document.getElementById("syncLabel").textContent = "데모 모드";
+    renderAll();
+    return;
+  }
+  getClient();
+  await refresh();
+}
+
+async function refresh() {
+  if (!client) return;
+  try {
+    Object.assign(st, await CompLeaveCenters.load(client, PIN_ORG, { admin: true }));
+  } catch (error) {
+    document.getElementById("syncLabel").textContent = "조회 오류";
+    alert("센터 데이터를 불러오지 못했습니다. " + error.message);
+    return;
+  }
+  const now = new Date();
+  document.getElementById("syncLabel").textContent =
+    "동기화 " + String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
+  renderAll();
+}
+
+function renderAll() {
+  document.getElementById("yearLabel").textContent = st.viewYear + "년";
+  renderOverview();
+  renderMonthly();
+  renderHolList();
+  renderPersonnel();
+}
+
+// ─── 인원관리 탭 ───
+let dragSrc = null;
+
+function reportEmployees(year) {
+  const yearStart = `${year}-01-01`;
+  const yearEnd = `${year}-12-31`;
+  return st.employees.filter(employee => {
+    if (employee.status !== "active") return false;
+    const transfer = st.transfers?.get(employee.id);
+    return CompLeaveCenters.dateInCenter(PIN_ORG, transfer, yearStart)
+      || CompLeaveCenters.dateInCenter(PIN_ORG, transfer, yearEnd);
+  });
+}
+
+function renderPersonnel() {
+  const today = CompLeaveCenters.today();
+  const roster = st.employees.filter(e => CompLeaveCenters.isCurrentEmployee(PIN_ORG, st.transfers?.get(e.id), today));
+  const active   = roster.filter(e => e.status === "active");
+  const inactive = roster.filter(e => e.status !== "active");
+
+  document.getElementById("empList").innerHTML = active.map((emp, i) => `
+    <div class="emp-item" draggable="true" data-id="${emp.id}"
+         ondragstart="dStart(event)" ondragover="dOver(event)" ondrop="dDrop(event)" ondragend="dEnd(event)">
+      <span class="emp-drag-handle">⠿</span>
+      <span class="emp-order">${i + 1}</span>
+      <div class="emp-info">
+        <div class="emp-name">${esc(emp.name)}</div>
+        <div class="emp-code">코드 ${esc(emp.employee_code || "-")}</div>
+      </div>
+      <button class="emp-del-btn" data-id="${emp.id}" onclick="deleteEmp(this)">삭제</button>
+    </div>`).join("");
+
+  document.getElementById("inactiveList").innerHTML = inactive.length
+    ? inactive.map(emp => `
+        <div class="emp-inactive-item">
+          <div>
+            <div style="font-weight:700;font-size:14px;">${esc(emp.name)}</div>
+            <div style="font-size:11px;color:var(--ink-soft);">코드 ${esc(emp.employee_code || "-")}</div>
+          </div>
+          <button class="emp-restore-btn" onclick="restoreEmp('${emp.id}')">복원</button>
+        </div>`).join("")
+    : `<div style="font-size:13px;color:var(--ink-soft);padding:8px 0;">숨김 인원 없음</div>`;
+}
+
+function dStart(e) {
+  dragSrc = e.currentTarget;
+  dragSrc.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+}
+function dOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  document.querySelectorAll(".emp-item").forEach(el => el.classList.remove("drag-over"));
+  if (e.currentTarget !== dragSrc) e.currentTarget.classList.add("drag-over");
+}
+function dDrop(e) {
+  e.preventDefault();
+  const target = e.currentTarget;
+  if (!dragSrc || dragSrc === target) return;
+  const list = document.getElementById("empList");
+  const items = [...list.querySelectorAll(".emp-item")];
+  const fromIdx = items.indexOf(dragSrc);
+  const toIdx   = items.indexOf(target);
+  if (fromIdx < toIdx) list.insertBefore(dragSrc, target.nextSibling);
+  else                  list.insertBefore(dragSrc, target);
+  // 번호 갱신
+  list.querySelectorAll(".emp-order").forEach((el, i) => el.textContent = i + 1);
+}
+function dEnd(e) {
+  document.querySelectorAll(".emp-item").forEach(el => {
+    el.classList.remove("dragging", "drag-over");
+  });
+  dragSrc = null;
+}
+
+async function saveEmpOrder() {
+  const items = [...document.querySelectorAll("#empList .emp-item")];
+  if (isDemo) { alert("데모 모드 — 저장되지 않습니다."); return; }
+  const updates = items.map((el, i) => ({ id: el.dataset.id, sort_order: i + 1 }));
+  for (const u of updates) {
+    await client.from("employees").update({ sort_order: u.sort_order }).eq("id", u.id).select("id");
+  }
+  await refresh();
+  alert("순서가 저장되었습니다.");
+}
+
+async function deleteEmp(btn) {
+  const id  = btn.dataset.id;
+  const emp = st.employees.find(e => e.id === id);
+  if (!emp) return;
+  if (!confirm(`"${emp.name}" 을(를) 숨김 처리합니다.\n해당 인원의 기록은 현황에서 사라집니다. 계속하시겠습니까?`)) return;
+  if (isDemo) { emp.status = "retired"; renderAll(); return; }
+  await client.from("employees").update({ status: "retired" }).eq("id", id).select("id");
+  await refresh();
+}
+
+async function restoreEmp(id) {
+  if (isDemo) {
+    const emp = st.employees.find(e => e.id === id);
+    if (emp) emp.status = "active";
+    renderAll(); return;
+  }
+  await client.from("employees").update({ status: "active" }).eq("id", id).select("id");
+  await refresh();
+}
+
+function toggleInactiveSection() {
+  const sec = document.getElementById("inactiveSection");
+  sec.style.display = sec.style.display === "none" ? "block" : "none";
+}
+
+// ─── 종합현황 탭 ───
+function renderOverview() {
+  const active = reportEmployees(st.viewYear);
+
+  // 휴일 컬럼 (등록된 휴일 + 실제 발생 데이터의 휴일 합집합)
+  const holMap = new Map();
+  st.holidays.forEach(h => holMap.set(h.holiday_date+"::"+h.holiday_name, h));
+  st.earned.forEach(r => {
+    const k = r.holiday_date+"::"+r.holiday_name;
+    if (!holMap.has(k)) holMap.set(k, { holiday_date: r.holiday_date, holiday_name: r.holiday_name, is_active: true });
+  });
+  const hols = [...holMap.values()].filter(h => holYear(h) === st.viewYear).sort((a,b) => a.holiday_date > b.holiday_date ? 1 : -1);
+
+  if (!active.length) {
+    document.getElementById("overviewTableWrap").innerHTML = `<div class="empty-msg">직원 데이터가 없습니다.</div>`;
+    document.getElementById("balanceTableWrap").innerHTML  = `<div class="empty-msg">직원 데이터가 없습니다.</div>`;
+    return;
+  }
+  if (!hols.length) {
+    document.getElementById("overviewTableWrap").innerHTML = `<div class="empty-msg">휴일 데이터가 없습니다. 휴일관리 탭에서 등록하세요.</div>`;
+  } else {
+    const hHead = hols.map(h =>
+      `<th title="${esc(h.holiday_name)}">${esc(fdShort(h.holiday_date))}<br><span style="font-weight:400;font-size:11px;">${esc(h.holiday_name.replace(/\(.*\)/,""))}</span></th>`
+    ).join("");
+
+    const rows = active.map(emp => {
+      const m = calcM(emp.id, st.viewYear);
+      const cells = hols.map(h => {
+        const r = m.earned.find(x => x.holiday_date === h.holiday_date && x.holiday_name === h.holiday_name);
+        return r ? `<td class="pos">${fh(r.earned_hours)}</td>` : `<td class="muted">-</td>`;
+      }).join("");
+      const balCls = m.balance < 0 ? "neg" : "pos";
+      return `<tr>
+        <td class="name-col">${esc(emp.name)}</td>
+        <td class="muted" style="font-size:11px;">${esc(emp.employee_code||"-")}</td>
+        ${cells}
+        <td class="total-col strong">${fh(m.earnedTotal)}</td>
+        <td class="total-col strong">${fh(m.usedTotal)}</td>
+        <td class="total-col ${balCls}">${fh(m.balance)}</td>
+      </tr>`;
+    }).join("");
+
+    document.getElementById("overviewTableWrap").innerHTML = `<table>
+      <thead><tr>
+        <th class="name-col">이름</th>
+        <th>코드</th>
+        ${hHead}
+        <th class="total-col">총발생(h)</th>
+        <th class="total-col">총사용(h)</th>
+        <th class="total-col">잔여(h)</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  }
+
+  // 잔여 테이블
+  const balRows = active.map(emp => {
+    const m = calcM(emp.id, st.viewYear);
+    const balCls = m.balance < 0 ? "neg" : "pos";
+    return `<tr>
+      <td class="name-col">${esc(emp.name)}</td>
+      <td class="muted" style="font-size:11px;">${esc(emp.employee_code||"-")}</td>
+      <td class="strong">${fh(m.leaveTotal)}</td>
+      <td class="muted">${m.overtimeTotal > 0 ? fh(m.overtimeTotal) : "-"}</td>
+      <td class="strong">${fh(m.usedTotal)}</td>
+      <td class="${balCls}">${fh(m.balance)}</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("balanceTableWrap").innerHTML = `<table>
+    <thead><tr>
+      <th class="name-col">이름</th><th>코드</th>
+      <th>대체휴가 발생(h)</th><th>초과근무(h)</th><th>총 사용(h)</th><th>잔여(h)</th>
+    </tr></thead>
+    <tbody>${balRows}</tbody>
+  </table>`;
+}
+
+// ─── 월별사용 탭 ───
+function renderMonthly() {
+  const active = reportEmployees(st.viewYear);
+  if (!active.length) {
+    document.getElementById("monthlyTableWrap").innerHTML = `<div class="empty-msg">직원 데이터가 없습니다.</div>`;
+    return;
+  }
+  const months = [1,2,3,4,5,6,7,8,9,10,11,12];
+  const head = months.map(m => `<th>${m}월</th>`).join("");
+
+  const rows = active.map(emp => {
+    const m = calcM(emp.id, st.viewYear);
+    const monthCells = months.map(mo => {
+      const used = st.usage
+        .filter(r => r.employee_id === emp.id && Number(String(r.used_date).slice(0,4)) === st.viewYear && new Date(r.used_date).getMonth()+1 === mo)
+        .reduce((s,r) => s + Number(r.used_hours||0), 0);
+      const ot = m.overtimeEarned
+        .filter(r => new Date(r.holiday_date).getMonth()+1 === mo)
+        .reduce((s,r) => s + Number(r.earned_hours||0), 0);
+      const tot = used + ot;
+      if (tot <= 0) return `<td class="muted">-</td>`;
+      return `<td class="strong">${fh(tot)}${ot > 0 ? `<div style="font-size:11px;font-weight:500;color:var(--amber,#a76a24);">초과 ${fh(ot)}</div>` : ""}</td>`;
+    }).join("");
+    const balCls = m.balance < 0 ? "neg" : "pos";
+    return `<tr>
+      <td class="name-col">${esc(emp.name)}</td>
+      <td class="total-col strong">${fh(m.earnedTotal)}</td>
+      ${monthCells}
+      <td class="total-col strong">${fh(m.usedTotal + m.overtimeTotal)}${m.overtimeTotal > 0 ? `<div style="font-size:11px;font-weight:500;color:var(--amber,#a76a24);">초과 ${fh(m.overtimeTotal)}</div>` : ""}</td>
+      <td class="total-col ${balCls}">${fh(m.balance)}</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("monthlyTableWrap").innerHTML = `<table>
+    <thead><tr>
+      <th class="name-col">이름</th>
+      <th class="total-col">총발생(h)</th>
+      ${head}
+      <th class="total-col">총사용(h)</th>
+      <th class="total-col">잔여(h)</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+// ─── 휴일관리 탭 ───
+document.getElementById("holForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const date = document.getElementById("hDate").value;
+  const name = document.getElementById("hName").value.trim();
+  const note = document.getElementById("hNote").value.trim() || null;
+  if (isDemo) {
+    const existing = st.holidays.findIndex(h => h.holiday_date === date);
+    if (existing >= 0) st.holidays[existing] = { ...st.holidays[existing], holiday_name: name, note };
+    else st.holidays.push({ id:"d"+Date.now(), holiday_date:date, holiday_name:name, note, is_active:true });
+    document.getElementById("hName").value = "";
+    document.getElementById("hNote").value = "";
+    renderAll();
+    return;
+  }
+  const { error } = await client.from("comp_leave_holidays").upsert({
+    holiday_date: date, holiday_name: name, note, is_active: true
+  }, { onConflict: "holiday_date" });
+  if (error) { alert(error.message); return; }
+  document.getElementById("hName").value = "";
+  document.getElementById("hNote").value = "";
+  await refresh();
+});
+
+let editingHolId = null;
+
+function renderHolList() {
+  const sorted = [...st.holidays].sort((a,b) => a.holiday_date > b.holiday_date ? 1 : -1);
+  document.getElementById("holList").innerHTML = sorted.length
+    ? `<div class="hlist">${sorted.map(h => {
+        const cnt = st.earned.filter(r => r.holiday_date === h.holiday_date && r.holiday_name === h.holiday_name).length;
+        const isEditing = h.id === editingHolId;
+        if (isEditing) {
+          return `<div class="hrow" id="hrow-${h.id}">
+            <div style="flex:1;display:grid;grid-template-columns:160px 1fr 1fr;gap:8px;align-items:center;">
+              <input class="fi" style="padding:7px 10px;font-size:12px;" id="hedit-date-${h.id}" type="date" value="${h.holiday_date}">
+              <input class="fi" style="padding:7px 10px;font-size:12px;" id="hedit-name-${h.id}" type="text" value="${esc(h.holiday_name)}">
+              <input class="fi" style="padding:7px 10px;font-size:12px;" id="hedit-note-${h.id}" type="text" value="${esc(h.note||'')}" placeholder="메모">
+            </div>
+            <div class="hrow-actions">
+              <button class="pill toggle" style="background:var(--teal-soft);color:var(--teal-deep);" onclick="saveHolEdit('${h.id}')">저장</button>
+              <button class="pill toggle" onclick="cancelHolEdit()">취소</button>
+            </div>
+          </div>`;
+        }
+        return `<div class="hrow" id="hrow-${h.id}">
+          <div>
+            <div class="hrow-main">${esc(h.holiday_name)}</div>
+            <div class="hrow-sub">${esc(fd(h.holiday_date))}${h.note?" · "+esc(h.note):""} · 입력 ${cnt}명</div>
+          </div>
+          <div class="hrow-actions">
+            <button class="pill toggle" onclick="startHolEdit('${h.id}')">수정</button>
+            <button class="pill toggle" style="background:var(--danger-soft);color:var(--danger);" onclick="deleteHol('${h.id}','${esc(h.holiday_name)}',${cnt})">삭제</button>
+          </div>
+        </div>`;
+      }).join("")}</div>`
+    : `<div class="empty-msg">등록된 휴일이 없습니다.</div>`;
+}
+
+function startHolEdit(id) {
+  editingHolId = id;
+  renderHolList();
+}
+function cancelHolEdit() {
+  editingHolId = null;
+  renderHolList();
+}
+
+async function saveHolEdit(id) {
+  const date = document.getElementById(`hedit-date-${id}`).value;
+  const name = document.getElementById(`hedit-name-${id}`).value.trim();
+  const note = document.getElementById(`hedit-note-${id}`).value.trim();
+  if (!date || !name) { alert("날짜와 휴일명을 입력해 주세요."); return; }
+  if (isDemo) {
+    const h = st.holidays.find(x => x.id === id);
+    if (h) { h.holiday_date = date; h.holiday_name = name; h.note = note || null; }
+    editingHolId = null; renderAll(); return;
+  }
+  const { error } = await client.from("comp_leave_holidays")
+    .update({ holiday_date: date, holiday_name: name, note: note || null }).eq("id", id).select("id");
+  if (error) { alert(error.message); return; }
+  editingHolId = null;
+  await refresh();
+}
+
+async function deleteHol(id, name, cnt) {
+  const msg = cnt > 0
+    ? `"${name}" 을(를) 삭제합니다.\n이 휴일로 등록된 근로 기록 ${cnt}명분이 함께 삭제됩니다.\n계속하시겠습니까?`
+    : `"${name}" 을(를) 삭제합니다. 계속하시겠습니까?`;
+  if (!confirm(msg)) return;
+  if (isDemo) {
+    st.holidays = st.holidays.filter(h => h.id !== id);
+    renderAll(); return;
+  }
+  const { error } = await client.from("comp_leave_holidays").delete().eq("id", id);
+  if (error) { alert(error.message); return; }
+  await refresh();
+}
+
+// ─── 탭 전환 ───
+st.viewYear = new Date().getFullYear();
+function moveYear(d) { st.viewYear += d; renderAll(); }
+
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+  event.currentTarget.classList.add("active");
+  document.getElementById("tab-"+name).classList.add("active");
+}
+
+// ─── 엑셀 내보내기 ───
+async function exportXlsx() {
+  if (!window.ExcelJS) {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
+    document.head.appendChild(s);
+    await new Promise(r => s.onload = r);
+  }
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "목포운항관리센터";
+  const today = new Date().toISOString().slice(0,10);
+
+  const active = reportEmployees(st.viewYear);
+
+  const holMap = new Map();
+  st.holidays.forEach(h => holMap.set(h.holiday_date+"::"+h.holiday_name, h));
+  st.earned.forEach(r => {
+    const k = r.holiday_date+"::"+r.holiday_name;
+    if (!holMap.has(k)) holMap.set(k, { holiday_date: r.holiday_date, holiday_name: r.holiday_name });
+  });
+  const curYear = st.viewYear;
+  const hols = [...holMap.values()].filter(h => holYear(h) === curYear).sort((a,b) => a.holiday_date > b.holiday_date ? 1 : -1);
+  const OT_FILL = { type:"pattern", pattern:"solid", fgColor:{ argb:"FFFAEDDA" } };
+  const OT_FONT = { color:{ argb:"FFA76A24" }, bold:true };
+
+  // 공통 스타일
+  const HEAD_FILL  = { type:"pattern", pattern:"solid", fgColor:{ argb:"FF14394C" } };
+  const TOT_FILL   = { type:"pattern", pattern:"solid", fgColor:{ argb:"FF0F6D62" } };
+  const ALT_FILL   = { type:"pattern", pattern:"solid", fgColor:{ argb:"FFF0F5F4" } };
+  const POS_FONT   = { color:{ argb:"FF0B5A51" }, bold:true };
+  const NEG_FONT   = { color:{ argb:"FFB34E57" }, bold:true };
+  const HEAD_FONT  = { color:{ argb:"FFFFFFFF" }, bold:true, size:10 };
+  const BORDER     = { top:{style:"thin",color:{argb:"FFD5E1DE"}}, bottom:{style:"thin",color:{argb:"FFD5E1DE"}}, left:{style:"thin",color:{argb:"FFD5E1DE"}}, right:{style:"thin",color:{argb:"FFD5E1DE"}} };
+  const CENTER     = { horizontal:"center", vertical:"middle", wrapText:true };
+  const NUM_FMT    = "0.0##";
+  const TIME_FMT   = "[h]:MM";
+
+  function applyHead(row, fillStyle) {
+    row.eachCell(c => {
+      c.font   = HEAD_FONT;
+      c.fill   = fillStyle || HEAD_FILL;
+      c.border = BORDER;
+      c.alignment = CENTER;
+    });
+    row.height = 32;
+  }
+  function applyData(row, colCount, totCols) {
+    row.eachCell({ includeEmpty:true }, (c, ci) => {
+      c.border = BORDER;
+      c.alignment = CENTER;
+      if (totCols && totCols.includes(ci)) {
+        c.fill = ALT_FILL;
+        c.font = { bold:true };
+      }
+    });
+  }
+
+  // ── 시트1: 종합현황 ──
+  const ws1 = wb.addWorksheet("종합현황");
+  ws1.views = [{ state:"frozen", xSplit:2, ySplit:1 }];
+
+  const h1Cols = [
+    { header:"이름",     width:10 },
+    { header:"코드",     width:6  },
+    ...hols.map(h => ({ header:`${fdShort(h.holiday_date)}\n${h.holiday_name}`, width:9 })),
+    { header:"총발생(h)", width:11 },
+    { header:"초과근무(h)", width:11 },
+    { header:"총사용(h)\n(초과 포함)", width:12 },
+    { header:"잔여(h)",  width:11 }
+  ];
+  ws1.columns = h1Cols.map(c => ({ width: c.width }));
+  const h1r = ws1.addRow(h1Cols.map(c => c.header));
+  applyHead(h1r);
+
+  const totCols1 = [3 + hols.length, 4 + hols.length, 5 + hols.length, 6 + hols.length];
+  active.forEach((emp, ri) => {
+    const m = calcM(emp.id, st.viewYear);
+    const cells = hols.map(h => {
+      const r = m.earned.find(x => x.holiday_date===h.holiday_date && x.holiday_name===h.holiday_name);
+      return r ? Number(Number(r.earned_hours).toFixed(3)) : null;
+    });
+    const otFlags = hols.map(h => m.earned.some(x => x.holiday_date===h.holiday_date && x.holiday_name===h.holiday_name && x.is_overtime));
+    const row = ws1.addRow([emp.name, emp.employee_code||"", ...cells,
+      Number(m.earnedTotal.toFixed(3)), Number(m.overtimeTotal.toFixed(3)) || null, Number((m.usedTotal + m.overtimeTotal).toFixed(3)), Number(m.balance.toFixed(3))]);
+    if (ri % 2 === 1) row.fill = ALT_FILL;
+    applyData(row, h1Cols.length, totCols1);
+    // 발생 셀 초록
+    hols.forEach((_, hi) => {
+      const c = row.getCell(3 + hi);
+      if (c.value) { c.font = POS_FONT; c.numFmt = NUM_FMT; }
+      if (c.value && otFlags[hi]) { c.font = OT_FONT; c.note = "초과근무 처리"; }
+    });
+    // 총합 열 서식
+    totCols1.forEach(ci => { row.getCell(ci).numFmt = NUM_FMT; });
+    if (m.overtimeTotal > 0) row.getCell(4 + hols.length).font = OT_FONT;
+    // 잔여 색상
+    const balCell = row.getCell(6 + hols.length);
+    balCell.font = m.balance < 0 ? NEG_FONT : POS_FONT;
+  });
+  ws1.autoFilter = { from:"A1", to:{ row:1, column:h1Cols.length } };
+  ws1.addRow([]);
+  const lg = ws1.addRow(["", "", "주황색 글씨 = 초과근무 처리 (대체휴가 잔여에서 제외)"]);
+  lg.getCell(3).font = OT_FONT;
+
+  // ── 시트2: 월별사용 ──
+  const ws2 = wb.addWorksheet("월별사용");
+  ws2.views = [{ state:"frozen", xSplit:1, ySplit:1 }];
+  const months = [1,2,3,4,5,6,7,8,9,10,11,12];
+  const h2Cols = [
+    { header:"이름",     width:10 },
+    { header:"총발생(h)", width:11 },
+    ...months.map(m => ({ header:`${m}월`, width:8 })),
+    { header:"초과근무(h)", width:11 },
+    { header:"총사용(h)\n(초과 포함)", width:12 },
+    { header:"잔여(h)",  width:11 }
+  ];
+  ws2.columns = h2Cols.map(c => ({ width: c.width }));
+  const h2r = ws2.addRow(h2Cols.map(c => c.header));
+  applyHead(h2r);
+
+  const totCols2 = [2, 15, 16, 17];
+  active.forEach((emp, ri) => {
+    const m = calcM(emp.id, st.viewYear);
+    const yr = d => Number(String(d).slice(0,4));
+    const mon = d => Number(String(d).slice(5,7));
+    const otByMonth = months.map(mo => m.overtimeEarned.filter(r => yr(r.holiday_date)===curYear && mon(r.holiday_date)===mo).reduce((s,r) => s + Number(r.earned_hours||0), 0));
+    const monthCells = months.map((mo, mi) => {
+      const used = st.usage
+        .filter(r => r.employee_id===emp.id && yr(r.used_date)===curYear && mon(r.used_date)===mo)
+        .reduce((s,r) => s + Number(r.used_hours||0), 0) + otByMonth[mi];
+      return used > 0 ? Number((used / 24).toFixed(8)) : null;
+    });
+    const row = ws2.addRow([emp.name, Number(m.earnedTotal.toFixed(3)),
+      ...monthCells, Number(m.overtimeTotal.toFixed(3)) || null, Number((m.usedTotal + m.overtimeTotal).toFixed(3)), Number(m.balance.toFixed(3))]);
+    if (ri % 2 === 1) row.fill = ALT_FILL;
+    applyData(row, h2Cols.length, totCols2);
+    months.forEach((_, mi) => {
+      const c = row.getCell(3 + mi);
+      if (c.value) { c.font = { color:{ argb:"FF0B5A51" } }; c.numFmt = TIME_FMT; }
+      if (otByMonth[mi] > 0) { c.font = OT_FONT; c.note = `초과근무 ${fh(otByMonth[mi])}h 포함`; }
+    });
+    totCols2.forEach(ci => { row.getCell(ci).numFmt = NUM_FMT; });
+    if (m.overtimeTotal > 0) row.getCell(15).font = OT_FONT;
+    const balCell = row.getCell(17);
+    balCell.font = m.balance < 0 ? NEG_FONT : POS_FONT;
+  });
+  ws2.autoFilter = { from:"A1", to:{ row:1, column:h2Cols.length } };
+  ws2.addRow([]);
+  const lg2 = ws2.addRow(["", "주황색 글씨 = 초과근무 처리분 포함 (메모에 시간 표시)"]);
+  lg2.getCell(2).font = OT_FONT;
+
+  // ── 시트3: 휴일목록 ──
+  const ws3 = wb.addWorksheet("휴일목록");
+  ws3.columns = [{ width:13 }, { width:22 }, { width:22 }, { width:8 }];
+  const h3r = ws3.addRow(["날짜", "휴일명", "메모", "활성"]);
+  applyHead(h3r);
+  [...st.holidays].filter(h => holYear(h) === curYear).sort((a,b) => a.holiday_date > b.holiday_date ? 1:-1).forEach((h, ri) => {
+    const row = ws3.addRow([h.holiday_date, h.holiday_name, h.note||"", h.is_active?"활성":"비활성"]);
+    if (ri % 2 === 1) row.fill = ALT_FILL;
+    applyData(row);
+    const sc = row.getCell(4);
+    sc.font = h.is_active ? POS_FONT : { color:{ argb:"FFB34E57" } };
+  });
+
+  // 다운로드
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], { type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `휴일근로현황_${curYear}년_${today}.xlsx`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ─── 유틸 ───
+function holYear(h) {
+  const y = Number(String(h.holiday_date).slice(0,4));
+  return /미사용분/.test(h.holiday_name||"") ? y + 1 : y;
+}
+function calcM(eId, year) {
+  const allE = st.earned.filter(r => r.employee_id === eId);
+  const allU = st.usage.filter(r => r.employee_id === eId);
+  const earned = year ? allE.filter(r => holYear(r) === year) : allE;
+  const usage  = year ? allU.filter(r => Number(String(r.used_date).slice(0,4)) === year) : allU;
+  if (year) {
+    const leaveCum = allE.filter(r => !r.is_overtime && holYear(r) <= year).reduce((s,r) => s + Number(r.earned_hours||0), 0);
+    const usedCum  = allU.filter(r => Number(String(r.used_date).slice(0,4)) <= year).reduce((s,r) => s + Number(r.used_hours||0), 0);
+    const m = calcM(eId);
+    const lt = earned.filter(r => !r.is_overtime).reduce((s,r) => s + Number(r.earned_hours||0), 0);
+    const ot = earned.filter(r => r.is_overtime).reduce((s,r) => s + Number(r.earned_hours||0), 0);
+    return { earned, usage, overtimeEarned: earned.filter(r => r.is_overtime), leaveTotal: lt, overtimeTotal: ot, earnedTotal: lt + ot,
+             usedTotal: usage.reduce((s,r) => s + Number(r.used_hours||0), 0), balance: leaveCum - usedCum };
+  }
+  const leaveTotal    = earned.filter(r => !r.is_overtime).reduce((s,r) => s + Number(r.earned_hours||0), 0);
+  const overtimeTotal = earned.filter(r => r.is_overtime).reduce((s,r) => s + Number(r.earned_hours||0), 0);
+  const earnedTotal   = leaveTotal + overtimeTotal;
+  const usedTotal     = usage.reduce((s,r) => s + Number(r.used_hours||0), 0);
+  const overtimeEarned = earned.filter(r => r.is_overtime);
+  return { earned, usage, overtimeEarned, leaveTotal, overtimeTotal, earnedTotal, usedTotal, balance: leaveTotal - usedTotal };
+}
+function latestOffice(eId) {
+  const r = st.earned.find(x => x.employee_id === eId && x.office);
+  return r ? r.office : "-";
+}
+function fh(v) {
+  return Number(Number(v||0).toFixed(4)).toString();
+}
+function fd(v) {
+  if (!v) return "-";
+  const d = new Date(v+"T00:00:00"); if (isNaN(d)) return v;
+  return d.getFullYear()+"."+String(d.getMonth()+1).padStart(2,"0")+"."+String(d.getDate()).padStart(2,"0");
+}
+function fdShort(v) {
+  if (!v) return "";
+  const d = new Date(v+"T00:00:00"); if (isNaN(d)) return v;
+  return (d.getMonth()+1)+"/"+d.getDate();
+}
+function esc(v) {
+  return String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+</script>
+</body>
+</html>
